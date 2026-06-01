@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>reelogue — твой музыкальный дневник</title>
+  <meta name="description" content="Ставь оценки трекам и альбомам, пиши рецензии, следи за тем, что слушают друзья." />
+  <link rel="preconnect" href="https://api.deezer.com" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Шапка -->
+  <header class="nav" id="nav">
+    <a class="logo" href="#/" aria-label="reelogue">reelogue</a>
+
+    <nav class="nav__links" id="navLinks">
+      <a href="#/search" data-route="search">Поиск</a>
+      <a href="#/feed" data-route="feed">Лента</a>
+      <a href="#/people" data-route="people">Люди</a>
+    </nav>
+
+    <div class="nav__auth" id="navAuth"><!-- кнопка входа / аватар --></div>
+
+    <button class="nav__burger" id="burger" aria-label="Меню">
+      <span></span><span></span>
+    </button>
+  </header>
+
+  <!-- Точка монтирования экранов -->
+  <main id="app" class="app"></main>
+
+  <!-- Модалка оценки -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card" role="dialog" aria-modal="true" id="modalCard"></div>
+  </div>
+
+  <!-- Единый аудио-плеер для превью -->
+  <audio id="preview" preload="none"></audio>
+
+  <footer class="foot">
+    <span>reelogue</span>
+    <span>музыкальный дневник · данные о треках предоставлены Deezer</span>
+  </footer>
+
+  <script src="/js/app.js" type="module"></script>
+</body>
+</html>
