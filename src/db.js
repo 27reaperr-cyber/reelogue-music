@@ -23,6 +23,7 @@ function init(dbPath) {
       photo_url   TEXT,
       bio         TEXT DEFAULT '',
       tier        TEXT DEFAULT '${DEFAULT_TIER}',
+      is_blocked  INTEGER DEFAULT 0,
       created_at  INTEGER NOT NULL
     );
 
@@ -68,8 +69,17 @@ function init(dbPath) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_ratings_user    ON ratings(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_ratings_item    ON ratings(item_type, item_id);
     CREATE INDEX IF NOT EXISTS idx_follows_follower ON follows(follower_id);
   `);
+
+  // Миграция: добавим is_blocked, если запускаемся на старой БД.
+  try {
+    const cols = db.prepare("PRAGMA table_info(users)").all();
+    if (!cols.find((c) => c.name === 'is_blocked')) {
+      db.exec("ALTER TABLE users ADD COLUMN is_blocked INTEGER DEFAULT 0");
+    }
+  } catch (e) { /* ignore */ }
 
   return db;
 }
@@ -111,16 +121,31 @@ function setTier(id, tier) {
   return getUser(id);
 }
 
+function setBlocked(id, blocked) {
+  db.prepare('UPDATE users SET is_blocked = ? WHERE id = ?').run(blocked ? 1 : 0, id);
+  return getUser(id);
+}
+
 // Поиск пользователей по username / имени.
-function searchUsers(q, limit = 20) {
+function searchUsers(q, limit = 30) {
   const like = `%${q}%`;
   return db.prepare(`
-    SELECT id, username, first_name, photo_url, tier
+    SELECT id, username, first_name, photo_url, tier, is_blocked
     FROM users
     WHERE username LIKE ? OR first_name LIKE ?
     ORDER BY first_name
     LIMIT ?
   `).all(like, like, limit);
+}
+
+// Все пользователи (для админ-панели).
+function listAllUsers(limit = 200) {
+  return db.prepare(`
+    SELECT id, username, first_name, photo_url, tier, is_blocked, created_at
+    FROM users
+    ORDER BY created_at DESC
+    LIMIT ?
+  `).all(limit);
 }
 
 // ── Оценки / рецензии ──────────────────────────────────────
@@ -177,6 +202,30 @@ function setPinned(id, userId, pinned) {
   if (pinned) db.prepare('UPDATE ratings SET pinned = 0 WHERE user_id = ?').run(userId);
   return db.prepare('UPDATE ratings SET pinned = ? WHERE id = ? AND user_id = ?')
     .run(pinned ? 1 : 0, id, userId);
+}
+
+// Все рецензии по конкретному треку/альбому + автор (для детальной страницы).
+function listRatingsForItem(type, itemId, limit = 50) {
+  return db.prepare(`
+    SELECT r.*, u.username, u.first_name, u.photo_url
+    FROM ratings r
+    JOIN users u ON u.id = r.user_id
+    WHERE r.item_type = ? AND r.item_id = ?
+    ORDER BY r.created_at DESC
+    LIMIT ?
+  `).all(type, String(itemId), limit);
+}
+
+// Сводка по треку/альбому: средняя, кол-во.
+function itemStats(type, itemId) {
+  const row = db.prepare(`
+    SELECT COUNT(*) n, COALESCE(AVG(stars), 0) avg_stars
+    FROM ratings WHERE item_type = ? AND item_id = ?
+  `).get(type, String(itemId));
+  return {
+    count: row.n,
+    avg_stars: Math.round(row.avg_stars * 100) / 100,
+  };
 }
 
 // ── Любимое ────────────────────────────────────────────────
@@ -270,8 +319,9 @@ function stats(userId) {
 
 module.exports = {
   init, get db() { return db; },
-  upsertUser, getUser, updateProfile, setTier, searchUsers,
+  upsertUser, getUser, updateProfile, setTier, setBlocked, searchUsers, listAllUsers,
   upsertRating, getRating, getRatingById, listRatings, deleteRating, setPinned,
+  listRatingsForItem, itemStats,
   getFavorites, setFavorites,
   follow, unfollow, isFollowing, countFollowers, countFollowing,
   feed, stats,

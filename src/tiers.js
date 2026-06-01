@@ -1,6 +1,7 @@
 // ───────────────────────────────────────────────────────────
 //  src/tiers.js — тарифные планы и проверка доступа к фичам
 //  Free (Listener) → Collector (PRO) → Curator (PATRON)
+//  + специальный "admin" — внутренний, выдаётся через админ-панель.
 // ───────────────────────────────────────────────────────────
 
 // Описание планов. Всё, что касается лимитов и фич — здесь,
@@ -39,9 +40,25 @@ const TIERS = {
     accentBadge: true,
     priority: 2,
   },
+  // Внутренний «тариф» для админа — все фичи + бейдж.
+  admin: {
+    id: 'admin',
+    name: 'Admin',
+    label: 'Админ',
+    maxFavorites: 24,
+    canPinReviews: true,
+    advancedStats: true,
+    canCreateLists: true,
+    accentBadge: true,
+    priority: 99,
+  },
 };
 
 const DEFAULT_TIER = 'listener';
+
+// Валидные id тарифов, которые админ может назначать пользователям.
+// admin сюда не входит специально — он определяется по ADMIN_ID, а не выдаётся.
+const ASSIGNABLE_TIERS = ['listener', 'collector', 'curator'];
 
 // Возвращает объект тарифа по id (с фолбэком на Listener).
 function getTier(tierId) {
@@ -53,4 +70,4 @@ function feature(tierId, key) {
   return getTier(tierId)[key];
 }
 
-module.exports = { TIERS, DEFAULT_TIER, getTier, feature };
+module.exports = { TIERS, DEFAULT_TIER, ASSIGNABLE_TIERS, getTier, feature };

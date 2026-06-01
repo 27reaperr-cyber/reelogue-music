@@ -10,6 +10,7 @@ const express = require('express');
 const db = require('./src/db');
 const bot = require('./src/bot');
 const { verifyTelegramAuth, signSession, sessionMiddleware } = require('./src/auth');
+const { isAdmin } = require('./src/admin');
 const apiRouter = require('./src/routes/api');
 
 // ── Конфиг из .env ─────────────────────────────────────────
@@ -39,7 +40,13 @@ app.get('/auth/telegram', (req, res) => {
   const user = verifyTelegramAuth(req.query, BOT_TOKEN);
   if (!user) return res.status(403).send('Ошибка проверки подписи Telegram.');
 
-  db.upsertUser(user);
+  const dbUser = db.upsertUser(user);
+
+  // Заблокированным — даём войти, но фронт покажет соответствующий экран,
+  // а API режет «пишущие» операции. Если хочется жёсткого блока — раскомментировать:
+  // if (dbUser.is_blocked && !isAdmin(dbUser.id)) {
+  //   return res.status(403).send('Аккаунт заблокирован.');
+  // }
 
   // Ставим подписанную сессионную cookie на 30 дней.
   const token = signSession({ uid: user.id }, SESSION_SECRET);
